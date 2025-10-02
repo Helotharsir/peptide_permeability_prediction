@@ -1,0 +1,8 @@
+2025-09-30 13:56:33,988 [INFO] Loading data/processed/CycPepMPDB_Peptide_Assay_PAMPA.csv...
+2025-09-30 13:56:34,305 [INFO] Shape df before dedup (7298, 247)
+2025-09-30 13:56:47,190 [INFO] Shape df after dedup (7227, 247)
+2025-09-30 13:56:47,190 [INFO] Number of duplicate smiles removed 71
+2025-09-30 13:56:47,192 [INFO] Shape df after adding InChiKey (7227, 248)
+2025-09-30 13:56:47,198 [INFO] Saving to data/processed/CycPepMPDB_Peptide_Assay_PAMPA_processed.csv
+2025-09-30 13:56:47,198 [INFO] Saving Duplicate SMILES, both kept and removed for inspection data\processed\duplicates.csv
+2025-09-30 13:56:47,198 [INFO] NOTE: Add 2 to index value when looking in excel due to header and 1-based index
