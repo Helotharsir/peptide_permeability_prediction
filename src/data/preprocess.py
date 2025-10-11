@@ -1,13 +1,18 @@
 import pandas as pd
 from pathlib import Path
+from typing import List
 import click
 
 from rdkit import Chem
 from rdkit.Chem import rdMolHash
 from rdkit.Chem.MolStandardize import rdMolStandardize
-from load_data import load_dataset
+from src.data.load_data import load_dataset, save_dataset
+
+from openbabel import pybel
 
 import logging
+from sklearn.preprocessing import StandardScaler
+
 
 def dedup_smiles_from_df(df:pd.DataFrame) -> pd.DataFrame:
     logging.info(f'Shape before dedup {df.shape}')
@@ -78,22 +83,93 @@ def canonicalize_smiles(df:pd.DataFrame) -> pd.DataFrame:
     logging.info(f'Shape df after adding InChiKey {df.shape}')
     return df, df_duplicates
 
+def protonate_at_ph(df:pd.DataFrame, pH:float) -> pd.DataFrame:
+    for column in df.columns:
+        if 'smiles' in column.lower():
+            list_smiles = []
+            inchikeys = []
+            for smiles in df[column]:
+                mol = pybel.readstring("smi", smiles)
+
+                # Protonate at pH 7.4
+                mol.OBMol.CorrectForPH(7.4)
+
+                # Add explicit hydrogens
+                # mol.addh()
+
+                # Convert back to SMILES
+                mol.removeh()
+                smiles = mol.write("smi").strip()
+                inchikey = mol.write("inchi").strip()
+                list_smiles.append(smiles)
+                inchikeys.append(inchikey)
+            df[column] = list_smiles
+            for column in df.columns:
+                if 'inchikey' in column.lower():
+                    df[column] = inchikeys
+                else:
+                    df['InChiKey'] = inchikeys
+    return df
+
+def filter_columns(df:pd.DataFrame, columns_to_keep:List[str]) -> pd.DataFrame:
+    columns = []
+    for string in columns_to_keep:
+        for column in df.columns:
+            if string.lower() == 'permeability':
+                if string.lower() == column.lower():
+                    columns.append(column)
+                continue
+            if string.lower() in column.lower():
+                columns.append(column)
+    df = df[columns]
+    return df
+
+def standardize_dataset(df: pd.DataFrame):
+    """
+    Standardizes numeric features in a DataFrame using z-score normalization.
+
+    Args:
+        df: pandas DataFrame containing numeric features and optional labels
+        label_cols: list of column names to exclude from scaling (e.g., labels)
+
+    Returns:
+        df_scaled: DataFrame with numeric features standardized
+        scaler: fitted StandardScaler object (useful for transforming new data)
+    """
+
+    # Identify numeric features, excluding labels
+    numeric_features = df.select_dtypes(include='number').columns.difference(label_cols)
+    
+    # Initialize scaler
+    scaler = StandardScaler()
+    
+    # Copy df to avoid modifying original
+    df_scaled = df.copy()
+    
+    # Fit and transform numeric features
+    df_scaled[numeric_features] = scaler.fit_transform(df_scaled[numeric_features])
+    
+    return df_scaled, scaler
+    
 @click.command()
-@click.option("--input", required=True, help="Path to raw data")
-@click.option("--output", required=True, help="Path to cleaned data")
-def main(input, output):
+@click.argument("input")
+@click.option("--filetype", type=click.Choice(['json', 'parquet', 'csv']), default='json', help='Filetype of output file (default=json)')
+@click.option("--pH", default=7.4, help="pH used to protonate macrocycles")
+def main(input, filetype, ph):
     logging.info(f"Loading {input}...")
     df = load_dataset(input, clean_smiles=False)
+    logging.info('Dedupping Smiles')
     df, df_duplicates = canonicalize_smiles(df)
-    logging.info(f"Saving to {output}")
-    duplicates_path = Path(output).parent / 'duplicates.csv'
+    logging.info(f'Protonating at pH {ph}')
+    df = protonate_at_ph(df, ph)
+    logging.info(f'Filtering columns')
+    df = filter_columns(df, ['SMILES', 'InChiKey', 'Permeability'])
+    output = input.split(".")[0]
+    duplicates_path = output + '_duplicates.csv'
     logging.info(f'Saving Duplicate SMILES, both kept and removed for inspection {duplicates_path}')
     logging.info(f'NOTE: Add 2 to index value when looking in excel due to header and 1-based index')
-    if output.endswith('.parquet'):
-        df.to_parquet(output, index=False)
-    elif output.endswith('.csv'):
-        df.to_csv(output, index=False)
-    df_duplicates.to_csv(duplicates_path)
+    save_dataset(df, input, filetype=filetype, current_step='preprocess', prior_step='format')
+
 if __name__ == '__main__':
     logging.basicConfig(
         filename='preprocessing_data.log',

@@ -1,8 +1,11 @@
-2025-09-30 13:56:33,988 [INFO] Loading data/processed/CycPepMPDB_Peptide_Assay_PAMPA.csv...
-2025-09-30 13:56:34,305 [INFO] Shape df before dedup (7298, 247)
-2025-09-30 13:56:47,190 [INFO] Shape df after dedup (7227, 247)
-2025-09-30 13:56:47,190 [INFO] Number of duplicate smiles removed 71
-2025-09-30 13:56:47,192 [INFO] Shape df after adding InChiKey (7227, 248)
-2025-09-30 13:56:47,198 [INFO] Saving to data/processed/CycPepMPDB_Peptide_Assay_PAMPA_processed.csv
-2025-09-30 13:56:47,198 [INFO] Saving Duplicate SMILES, both kept and removed for inspection data\processed\duplicates.csv
-2025-09-30 13:56:47,198 [INFO] NOTE: Add 2 to index value when looking in excel due to header and 1-based index
+2025-10-10 16:24:57,506 [INFO] Loading data/CycPepMPDB_Peptide_Assay_PAMPA_format.json...
+2025-10-10 16:24:58,424 [INFO] Dedupping Smiles
+2025-10-10 16:24:58,424 [INFO] Shape df before dedup (7298, 247)
+2025-10-10 16:25:11,326 [INFO] Shape df after dedup (7227, 247)
+2025-10-10 16:25:11,326 [INFO] Number of duplicate smiles removed 71
+2025-10-10 16:25:11,328 [INFO] Shape df after adding InChiKey (7227, 248)
+2025-10-10 16:25:11,331 [INFO] Protonating at pH 7.4
+2025-10-10 16:25:21,113 [INFO] Filtering columns
+2025-10-10 16:25:21,120 [INFO] Saving Duplicate SMILES, both kept and removed for inspection data/CycPepMPDB_Peptide_Assay_PAMPA_format_duplicates.csv
+2025-10-10 16:25:21,121 [INFO] NOTE: Add 2 to index value when looking in excel due to header and 1-based index
+2025-10-10 16:25:21,121 [INFO] Saving to data/CycPepMPDB_Peptide_Assay_PAMPA_preprocess.json

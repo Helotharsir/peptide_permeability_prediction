@@ -35,9 +35,13 @@ def normalize_dataframe_types(df:pd.DataFrame) -> pd.DataFrame:
 def load_dataset(path: str, clean_smiles=True) -> pd.DataFrame:
     ''' Loads csv containing'''
     if path.endswith('.csv'):
-        df = pd.read_csv(path, dtype=object)
+        df = pd.read_csv(path)
     elif path.endswith('.parquet'):
         df = pd.read_parquet(path)
+    elif path.endswith('.json'):
+        df = pd.read_json(path)
+    
+    df = normalize_dataframe_types(df)
 
     df = df.dropna(subset=['SMILES', 'Permeability'])
     if clean_smiles:
@@ -45,22 +49,29 @@ def load_dataset(path: str, clean_smiles=True) -> pd.DataFrame:
             if 'smiles' in column.lower():
                 df[column] = df[column].str.strip().str.replace(' ', '')
     return df
-
+def save_dataset(df, input, filetype='json', current_step='format', prior_step=''):
+    if prior_step == '':
+        output = '_'.join([input.split('.')[0], current_step]) + f'.{filetype}'  
+    else:
+        output = '_'.join(input.split('_')[0:-1] + [current_step]) + f'.{filetype}'    
+    logging.info(f"Saving to {output}")
+    if filetype == 'parquet':
+        df.to_parquet(output, index=False)
+    elif filetype == 'csv':
+        df.to_csv(output, index=False)
+    elif filetype == 'json':
+        df.to_json(output, index=False)
+    else:
+        print('Please select a filetype from the following [json parquet csv] (default=json)')
 @click.command()
-@click.option("--input", required=True, help="Path to raw data")
-@click.option("--output", required=True, help="Path to cleaned data")
-def main(input, output):
+@click.argument("input")
+@click.option("--filetype", type=click.Choice(['json', 'parquet', 'csv']), default='json', help='Filetype of output file (default=json)')
+def main(input, filetype):
     logging.info(f"Loading {input}...")
     df = load_dataset(input)
-    logging.info('Normalizing DataFrame Types...')
+    logging.info('Formatting DataFrame Types...')
     df = normalize_dataframe_types(df)
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-    logging.info(f"Saving to {output}")
-    if output.endswith('.parquet'):
-        df.to_parquet(output, index=False)
-    elif output.endswith('.csv'):
-        df.to_csv(output, index=False)
-
+    save_dataset(df, input, filetype=filetype)
 if __name__ == "__main__":
     logging.basicConfig(
         filename='loading_data.log',
